@@ -20,14 +20,14 @@ public class OrderController {
 
     @PostMapping
     public OrderResult placeOrder(@RequestBody OrderRequest request) {
-        return orderService.placeOrder(request.userId(), request.items());
+        return orderService.placeOrder(request.userId(), request.requests());
     }
 
-    public record OrderRequest(@NonNull Long userId, @NonNull List<OrderLine> items) {
+    public record OrderRequest(@NonNull Long userId, @NonNull List<OrderItemRequest> requests) {
 
     }
 
-    public record OrderLine(@NonNull Long productId, @NonNull Integer quantity) {
+    public record OrderItemRequest(@NonNull Long productId, @NonNull Integer quantity) {
 
     }
 }

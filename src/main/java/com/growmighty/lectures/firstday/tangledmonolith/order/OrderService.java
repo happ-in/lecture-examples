@@ -2,11 +2,13 @@ package com.growmighty.lectures.firstday.tangledmonolith.order;
 
 import com.growmighty.lectures.firstday.tangledmonolith.payment.Payment;
 import com.growmighty.lectures.firstday.tangledmonolith.payment.PaymentRepository;
+import com.growmighty.lectures.firstday.tangledmonolith.payment.PaymentService;
 import com.growmighty.lectures.firstday.tangledmonolith.payment.PaymentStatus;
 import com.growmighty.lectures.firstday.tangledmonolith.product.Product;
 import com.growmighty.lectures.firstday.tangledmonolith.product.ProductRepository;
+import com.growmighty.lectures.firstday.tangledmonolith.product.ProductService;
 import com.growmighty.lectures.firstday.tangledmonolith.user.User;
-import com.growmighty.lectures.firstday.tangledmonolith.user.UserRepository;
+import com.growmighty.lectures.firstday.tangledmonolith.user.UserService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -19,48 +21,26 @@ import java.util.List;
 @RequiredArgsConstructor
 public class OrderService {
 
-    private final UserRepository userRepository;
-    private final ProductRepository productRepository;
-    private final PaymentRepository paymentRepository;
     private final OrderRepository orderRepository;
+    private final UserService userService;
+    private final ProductService productService;
+    private final PaymentService paymentService;
 
     @Transactional
-    public OrderResult placeOrder(Long userId, List<OrderController.OrderLine> items) {
-        User user = userRepository.findById(userId)
-                .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 유저입니다. userId=" + userId));
-
-        if (items == null || items.isEmpty()) {
-            throw new IllegalStateException("주문할 상품이 없습니다.");
-        }
+    public OrderResult placeOrder(Long userId, List<OrderController.OrderItemRequest> requests) {
+        User user = userService.getUser(userId);
 
         List<OrderItem> orderItems = new ArrayList<>();
-        BigDecimal totalAmount = BigDecimal.ZERO;
 
-        for (OrderController.OrderLine item : items) {
-            Long productId = item.productId();
-            int quantity = item.quantity();
-
-            Product product = productRepository.findById(productId)
-                    .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 상품입니다. productId=" + productId));
-
-            if (product.getStockQuantity() < quantity) {
-                throw new IllegalStateException("재고가 부족합니다. product=" + product.getName());
-            }
-            product.setStockQuantity(product.getStockQuantity() - quantity);
-
-            OrderItem orderItem = OrderItem.create(product.getId(), quantity);
+        for (OrderController.OrderItemRequest request : requests) {
+            Product product = productService.getProduct(request.productId());
+            OrderItem orderItem = OrderItem.create(product.getId(), request.quantity());
             orderItems.add(orderItem);
-
-            BigDecimal lineAmount = product.getPrice().multiply(BigDecimal.valueOf(quantity));
-            totalAmount = totalAmount.add(lineAmount);
+            product.decreaseStock(request.quantity());
         }
 
         Order order = Order.create(user.getId(), orderItems);
-        order.setTotalAmount(totalAmount);
-
-        Payment payment = Payment.ready(totalAmount);
-        payment.setStatus(PaymentStatus.PAID);
-        paymentRepository.save(payment);
+        Payment payment = paymentService.pay(order.getTotalAmount().getValue());
 
         order.assignPayment(payment.getId());
         order.setStatus(OrderStatus.PAID);

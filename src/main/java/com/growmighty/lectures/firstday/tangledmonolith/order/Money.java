@@ -1,0 +1,43 @@
+package com.growmighty.lectures.firstday.tangledmonolith.order;
+
+import jakarta.persistence.Embeddable;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+
+import java.math.BigDecimal;
+
+@Embeddable
+@Getter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
+public class Money {
+
+    private BigDecimal value;
+
+    private Money(BigDecimal value) {
+        this.value = value;
+    }
+
+    public static Money from(BigDecimal value) {
+        if (value.compareTo(BigDecimal.ZERO) < 0) {
+            throw new IllegalArgumentException("금앤은 0원 이상이어야 합니다. 입력값 : " + value);
+        }
+        return new Money(value);
+    }
+
+    public static Money zero() {
+        return new Money(BigDecimal.ZERO);
+    }
+
+    public Money plus(Money other) {
+        return new Money(this.value.add(other.value));
+    }
+
+    public Money minus(Money other) {
+        return new Money(this.value.subtract(other.value));
+    }
+
+    public Money multiply(int quantity) {
+        return new Money(this.value.multiply(BigDecimal.valueOf(quantity)));
+    }
+}

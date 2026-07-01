@@ -47,4 +47,11 @@ public class Product {
         product.description = description;
         return product;
     }
+
+    public void decreaseStock(int quantity) {
+        if (this.stockQuantity < quantity) {
+            throw new IllegalStateException("재고가 부족합니다. product=" + this.name);
+        }
+        this.stockQuantity = this.stockQuantity - quantity;
+    }
 }

@@ -1,6 +1,5 @@
 package com.growmighty.lectures.firstday.tangledmonolith.order;
 
-import com.growmighty.lectures.firstday.tangledmonolith.product.Product;
 import jakarta.persistence.*;
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -19,15 +18,19 @@ public class OrderItem {
     @JoinColumn(name = "order_id")
     private Order order;
 
-//    @ManyToOne(fetch = FetchType.LAZY)
-//    @JoinColumn(name = "product_id")
-//    private Product product;
-
     @Column(nullable = false)
     private Long productId;
 
     @Column(nullable = false)
     private Integer quantity;
+
+    @Embedded
+    @AttributeOverride(
+            name="value",
+            column = @Column(name = "price", nullable = false)
+    )
+    private Money price;
+
 
     public static OrderItem create(Long productId, int quantity) {
         OrderItem orderItem = new OrderItem();

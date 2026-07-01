@@ -21,42 +21,47 @@ public class Order {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-//    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-//    @JoinColumn(name = "user_id")
-//    private User user;
-
     @Column(nullable = false)
     private Long userId;
 
     @OneToMany(mappedBy = "order", cascade = CascadeType.PERSIST)
     private List<OrderItem> items = new ArrayList<>();
 
-//    @OneToOne(fetch = FetchType.LAZY)
-//    @JoinColumn(name = "payment_id")
-//    private Payment payment;
-
     private Long paymentId;
 
-    @Setter
-    @Column(nullable = false)
-    private BigDecimal totalAmount;
+    @Embedded
+    @AttributeOverride(
+            name = "value",
+            column = @Column(name="total_amount", nullable = false)
+    )
+    private Money totalAmount;
 
     @Setter
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private OrderStatus status;
 
+    private Order(Long userId, List<OrderItem> items) {
+        validateItems(items);
+        items.forEach(this::addOrderItem);
+        this.userId = userId;
+        this.status = OrderStatus.CREATED;
+        this.totalAmount = calTotalMoney(items);
+    }
+
     public static Order create(Long userId, List<OrderItem> items) {
-        Order order = new Order();
-        order.userId = userId;
-        order.status = OrderStatus.CREATED;
-        order.totalAmount = BigDecimal.ZERO;
+        return new Order(userId, items);
+    }
 
-        for (OrderItem item : items) {
-            order.addOrderItem(item);
+    private void validateItems(List<OrderItem> items) {
+        if (items == null || items.isEmpty()) {
+            throw new IllegalStateException("주문할 상품이 없습니다.");
         }
+    }
 
-        return order;
+    private Money calTotalMoney(List<OrderItem> items) {
+        return items.stream().map(item -> item.getPrice().multiply(item.getQuantity()))
+                .reduce(Money.zero(), Money::plus);
     }
 
     public void assignPayment(Long paymentId) {
